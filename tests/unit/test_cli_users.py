@@ -331,6 +331,20 @@ def test_users_stale_table_output(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "70 T" in result.output
 
 
+def test_users_stale_ascii_output_uses_ascii_symbols(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_users(monkeypatch, [_user("stale")])
+
+    result = RUNNER.invoke(app, ["users", "stale", "--ascii"], color=False)
+
+    assert result.exit_code == 0
+    assert ">= 70 T" in result.output
+    assert "<= 2026-07-01" in result.output
+    assert "≥" not in result.output
+    assert "≤" not in result.output
+
+
 def test_users_list_reports_authentication_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -60,11 +60,22 @@ def list_users(
         UserType,
         typer.Option("--type", help="Benutzer oder Ressourcenbenutzer."),
     ] = UserType.ALL,
+    ascii_output: Annotated[
+        bool,
+        typer.Option(
+            "--ascii",
+            help="ASCII-sichere Tabelle für Copy/Paste, z. B. für Outlook.",
+        ),
+    ] = False,
 ) -> None:
     """Listet Benutzer mit Name, E-Mail, letzter Anmeldung und Gruppen."""
     users = load_users_or_exit(search=search)
     filtered = _filter_users(users, status, user_type)
-    output_users(_sort_users(filtered, sort_order), as_json=json_output)
+    output_users(
+        _sort_users(filtered, sort_order),
+        as_json=json_output,
+        ascii_only=ascii_output,
+    )
 
 
 @users_app.command("stale")
@@ -101,6 +112,13 @@ def stale_users(
         typer.Option("--search", help="Nach Kennung, Name oder E-Mail filtern."),
     ] = "",
     json_output: Annotated[bool, typer.Option("--json", help="Ausgabe als JSON.")] = False,
+    ascii_output: Annotated[
+        bool,
+        typer.Option(
+            "--ascii",
+            help="ASCII-sichere Tabelle für Copy/Paste, z. B. für Outlook.",
+        ),
+    ] = False,
 ) -> None:
     """Listet alte, inaktive Benutzer anhand von Alter und letzter Anmeldung."""
     users = load_users_or_exit(track_inventory=True)
@@ -130,7 +148,11 @@ def stale_users(
         user_type=user_type,
         search=search,
     )
-    output_stale_users(_sort_stale(filtered, sort_order), as_json=json_output)
+    output_stale_users(
+        _sort_stale(filtered, sort_order),
+        as_json=json_output,
+        ascii_only=ascii_output,
+    )
     if excluded_unknown:
         typer.echo(
             f"Hinweis: {excluded_unknown} Benutzer mit unbekanntem Alter nicht enthalten "

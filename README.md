@@ -27,6 +27,47 @@ python -m pip install -r requirements-dev.txt
 python -m pip install -e .
 ```
 
+## Komfort-Skripte
+
+Die Wrapper in `scripts/` wechseln ins Projektverzeichnis, wählen
+automatisch `.venv` (falls vorhanden, sonst `python`), setzen `PYTHONPATH` auf
+`src` und reichen alle Argumente an die CLI weiter.
+
+PowerShell:
+
+```powershell
+.\scripts\adfc-nc.ps1 users list
+.\scripts\adfc-nc.ps1 users stale --min-age-days 90 --json
+```
+
+Falls die Execution Policy das Skript blockiert:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\adfc-nc.ps1 users list
+```
+
+Bash:
+
+```bash
+./scripts/adfc-nc.sh users list
+./scripts/adfc-nc.sh groups stale Augsburg --inactive-days 30
+```
+
+## ASCII-/Mail-Ausgabe
+
+Für Copy/Paste in Outlook oder andere Mailprogramme sorgt `--ascii` für eine
+robuste Tabelle: ASCII-Rahmen statt Unicode-Boxzeichen, keine Fettschrift und
+`<=`/`>=` statt `≤`/`≥`. Dadurch bleiben die Spalten auch in Monospace-Schriften
+wie Courier New ausgerichtet.
+
+```powershell
+adfc-nc users list --ascii
+adfc-nc users stale --ascii
+adfc-nc groups stale Augsburg --ascii
+```
+
+`--json` hat Vorrang und ignoriert `--ascii`.
+
 ## Shell-Completion
 
 PowerShell-Completion dauerhaft installieren:

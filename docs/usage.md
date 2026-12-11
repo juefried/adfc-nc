@@ -17,6 +17,27 @@ steht jeweils eine maschinenlesbare Ausgabe für Skripte zur Verfügung.
 zeigt nur Mitglieder, die nach derselben Logik wie `users stale`
 Deaktivierungs-Kandidaten sind.
 
+## ASCII-/Mail-Ausgabe
+
+Die Tabellenausgabe nutzt standardmäßig Unicode-Rahmen und Fettschrift. Für
+Copy/Paste in Outlook oder andere Mailprogramme gibt es die Option `--ascii`:
+
+- ASCII-Rahmen (`+`, `-`, `|`) statt Unicode-Boxzeichen,
+- keine Fettschrift in Kopfzeilen und Abschnittstiteln,
+- `<=`/`>=` statt `≤`/`≥`.
+
+Damit bleibt die Tabelle in Monospace-Schriften wie Courier New ausgerichtet.
+
+```powershell
+adfc-nc users list --ascii
+adfc-nc users stale --ascii
+adfc-nc groups search Augsburg --ascii
+adfc-nc groups stale Augsburg --ascii
+```
+
+Die Option steht bei allen Tabellenbefehlen zur Verfügung. Bei `--json` hat die
+JSON-Ausgabe Vorrang.
+
 ## Benutzer auflisten
 
 ### Optionen

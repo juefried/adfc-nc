@@ -6,6 +6,7 @@ import json
 from collections.abc import Sequence
 from datetime import datetime
 
+from rich import box
 from rich.console import Console
 from rich.table import Table
 
@@ -16,15 +17,20 @@ from adfc_nc.stale import StaleCriteria
 _BYTE_UNITS = ("B", "KiB", "MiB", "GiB", "TiB", "PiB")
 
 
-def output_users(users: Sequence[User], *, as_json: bool) -> None:
+def output_users(users: Sequence[User], *, as_json: bool, ascii_only: bool = False) -> None:
     """Gibt die Benutzerliste menschenlesbar oder als JSON aus."""
     if as_json:
         print(json.dumps([_user_to_dict(user) for user in users], ensure_ascii=False, indent=2))
         return
-    Console(width=200).print(_build_table(users))
+    Console(width=200).print(_build_table(users, ascii_only=ascii_only))
 
 
-def output_stale_users(users: Sequence[User], *, as_json: bool) -> None:
+def output_stale_users(
+    users: Sequence[User],
+    *,
+    as_json: bool,
+    ascii_only: bool = False,
+) -> None:
     """Gibt die Stale-Liste mit Alters- und Inaktivitätsdaten aus."""
     if as_json:
         print(
@@ -35,10 +41,15 @@ def output_stale_users(users: Sequence[User], *, as_json: bool) -> None:
             )
         )
         return
-    Console(width=200).print(_build_stale_table(users))
+    Console(width=200).print(_build_stale_table(users, ascii_only=ascii_only))
 
 
-def output_group_reports(reports: Sequence[GroupReport], *, as_json: bool) -> None:
+def output_group_reports(
+    reports: Sequence[GroupReport],
+    *,
+    as_json: bool,
+    ascii_only: bool = False,
+) -> None:
     """Gibt Gruppenauswertungen menschenlesbar oder als JSON aus."""
     if as_json:
         print(
@@ -54,10 +65,11 @@ def output_group_reports(reports: Sequence[GroupReport], *, as_json: bool) -> No
     for index, report in enumerate(reports):
         if index:
             console.print()
-        console.print(f"[bold]Suchbegriff:[/bold] {report.query}")
+        console.print(f"{_bold('Suchbegriff:', ascii_only=ascii_only)} {report.query}")
         stale = report.criteria is not None
         if report.criteria is not None:
-            console.print(f"Kriterien: {_format_stale_criteria(report.criteria)}")
+            criteria = _format_stale_criteria(report.criteria, ascii_only=ascii_only)
+            console.print(f"Kriterien: {criteria}")
         if not report.groups:
             console.print("Keine Kandidaten gefunden." if stale else "Keine Gruppen gefunden.")
             continue
@@ -67,13 +79,13 @@ def output_group_reports(reports: Sequence[GroupReport], *, as_json: bool) -> No
                 if stale
                 else "Keine Mitglieder in den gefundenen Gruppen."
             )
-            console.print("[bold]Gruppen:[/bold]")
-            console.print(_build_group_overview_table(report))
+            console.print(_bold("Gruppen:", ascii_only=ascii_only))
+            console.print(_build_group_overview_table(report, ascii_only=ascii_only))
             continue
-        console.print("[bold]Benutzer:[/bold]")
-        console.print(_build_group_users_table(report))
-        console.print("[bold]Gruppen:[/bold]")
-        console.print(_build_group_overview_table(report))
+        console.print(_bold("Benutzer:", ascii_only=ascii_only))
+        console.print(_build_group_users_table(report, ascii_only=ascii_only))
+        console.print(_bold("Gruppen:", ascii_only=ascii_only))
+        console.print(_build_group_overview_table(report, ascii_only=ascii_only))
 
 
 def _group_report_to_dict(report: GroupReport) -> dict[str, object]:
@@ -132,8 +144,18 @@ def _group_user_to_dict(user: User, *, stale: bool) -> dict[str, object]:
     return data
 
 
-def _build_group_overview_table(report: GroupReport) -> Table:
-    table = Table(header_style="bold")
+def _bold(text: str, *, ascii_only: bool) -> str:
+    return text if ascii_only else f"[bold]{text}[/bold]"
+
+
+def _make_table(*, ascii_only: bool) -> Table:
+    if ascii_only:
+        return Table(box=box.ASCII, header_style=None)
+    return Table(header_style="bold")
+
+
+def _build_group_overview_table(report: GroupReport, *, ascii_only: bool = False) -> Table:
+    table = _make_table(ascii_only=ascii_only)
     table.add_column("Gruppe", no_wrap=True)
     table.add_column("Anzeigename")
     table.add_column("Anzahl", no_wrap=True)
@@ -150,9 +172,9 @@ def _build_group_overview_table(report: GroupReport) -> Table:
     return table
 
 
-def _build_group_users_table(report: GroupReport) -> Table:
+def _build_group_users_table(report: GroupReport, *, ascii_only: bool = False) -> Table:
     stale = report.criteria is not None
-    table = Table(header_style="bold")
+    table = _make_table(ascii_only=ascii_only)
     table.add_column("Kennung", no_wrap=True)
     table.add_column("Typ", no_wrap=True)
     table.add_column("Name")
@@ -174,7 +196,12 @@ def _build_group_users_table(report: GroupReport) -> Table:
             user.email or "-",
         ]
         if stale:
-            row.extend([_format_created_at(user), _format_age(user)])
+            row.extend(
+                [
+                    _format_created_at(user, ascii_only=ascii_only),
+                    _format_age(user, ascii_only=ascii_only),
+                ]
+            )
         row.extend(
             [
                 _format_last_login(user.last_login),
@@ -188,11 +215,12 @@ def _build_group_users_table(report: GroupReport) -> Table:
     return table
 
 
-def _format_stale_criteria(criteria: StaleCriteria) -> str:
+def _format_stale_criteria(criteria: StaleCriteria, *, ascii_only: bool = False) -> str:
     unknown = "einbezogen" if criteria.include_unknown_age else "ausgeschlossen"
+    ge = ">=" if ascii_only else "≥"
     return (
-        f"Alter ≥ {criteria.min_age_days} T, "
-        f"inaktiv ≥ {criteria.inactive_days} T, "
+        f"Alter {ge} {criteria.min_age_days} T, "
+        f"inaktiv {ge} {criteria.inactive_days} T, "
         f"Status {criteria.status.value}, "
         f"unbekanntes Alter {unknown}"
     )
@@ -248,8 +276,8 @@ def _stale_user_to_dict(user: User) -> dict[str, object]:
     }
 
 
-def _build_stale_table(users: Sequence[User]) -> Table:
-    table = Table(header_style="bold")
+def _build_stale_table(users: Sequence[User], *, ascii_only: bool = False) -> Table:
+    table = _make_table(ascii_only=ascii_only)
     table.add_column("Kennung", no_wrap=True)
     table.add_column("Typ", no_wrap=True)
     table.add_column("Name")
@@ -273,8 +301,8 @@ def _build_stale_table(users: Sequence[User]) -> Table:
             _format_quota(user),
             _format_bytes(user.used_bytes),
             _format_percent(user.used_percent),
-            _format_created_at(user),
-            _format_age(user),
+            _format_created_at(user, ascii_only=ascii_only),
+            _format_age(user, ascii_only=ascii_only),
             _format_last_login(user.last_login),
             _format_inactive(user),
             ", ".join(user.group_names) or "-",
@@ -283,8 +311,8 @@ def _build_stale_table(users: Sequence[User]) -> Table:
     return table
 
 
-def _build_table(users: Sequence[User]) -> Table:
-    table = Table(header_style="bold")
+def _build_table(users: Sequence[User], *, ascii_only: bool = False) -> Table:
+    table = _make_table(ascii_only=ascii_only)
     table.add_column("Kennung", no_wrap=True)
     table.add_column("Typ", no_wrap=True)
     table.add_column("Name")
@@ -345,20 +373,22 @@ def _format_last_login(value: datetime | None) -> str:
     return value.strftime("%Y-%m-%d %H:%M:%S %Z")
 
 
-def _format_created_at(user: User) -> str:
+def _format_created_at(user: User, *, ascii_only: bool = False) -> str:
     if user.created_at is not None:
         return user.created_at.strftime("%Y-%m-%d")
     if user.age_basis is AgeBasis.PRE_NC31:
         return "vor NC31"
     if user.age_bound_at is not None:
-        return f"≤ {user.age_bound_at.strftime('%Y-%m-%d')}"
+        prefix = "<=" if ascii_only else "≤"
+        return f"{prefix} {user.age_bound_at.strftime('%Y-%m-%d')}"
     return "unbekannt"
 
 
-def _format_age(user: User) -> str:
+def _format_age(user: User, *, ascii_only: bool = False) -> str:
     if user.age_days is None:
         return "vor NC31" if user.age_basis is AgeBasis.PRE_NC31 else "unbekannt"
-    prefix = "≥ " if user.age_is_lower_bound else ""
+    ge = ">=" if ascii_only else "≥"
+    prefix = f"{ge} " if user.age_is_lower_bound else ""
     return f"{prefix}{user.age_days} T"
 
 

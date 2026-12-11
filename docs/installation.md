@@ -81,6 +81,27 @@ Danach funktioniert `adfc-nc --help` wieder. Ein Neustart der Shell hilft
 ebenfalls. `scripts/adfc-nc-completion.ps1` setzt die Variablen in
 `try/finally` zurück, damit ein Abbruch sie nicht mehr hinterlässt.
 
+## Komfort-Skripte
+
+Die Wrapper `scripts/adfc-nc.ps1` (PowerShell) und `scripts/adfc-nc.sh` (Bash)
+vereinfachen den Aufruf:
+
+- Sie wechseln ins Projektverzeichnis, damit die `.env` gefunden wird.
+- Sie verwenden `.venv` automatisch, falls vorhanden, sonst `python` aus dem
+  `PATH`.
+- Sie ergänzen `PYTHONPATH` um `src`, sodass kein `pip install -e .` nötig ist.
+- Sie reichen alle Argumente und den Exit-Code unverändert an die CLI weiter.
+
+```powershell
+.\scripts\adfc-nc.ps1 users list
+powershell -ExecutionPolicy Bypass -File .\scripts\adfc-nc.ps1 users stale --json
+```
+
+```bash
+./scripts/adfc-nc.sh users list
+./scripts/adfc-nc.sh inventory sync
+```
+
 ## Ohne Paketinstallation arbeiten
 
 Für Entwicklung und Tests kann das Paket auch direkt aus `src` geladen werden:

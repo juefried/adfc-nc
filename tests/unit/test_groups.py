@@ -475,6 +475,45 @@ def test_groups_stale_table_output(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "KV_Augsburg_Stadt" in result.output
 
 
+def test_groups_stale_ascii_output_uses_ascii_symbols(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    criteria = StaleCriteria()
+    report = build_group_report(
+        "Augsburg",
+        GROUP_NAMES,
+        [
+            _user(
+                "stale",
+                display_name="Stale",
+                group_ids=("KV_Augsburg_Stadt",),
+                age_days=90,
+                inactive_days=90,
+            )
+        ],
+        include_empty_groups=False,
+        criteria=criteria,
+    )
+    monkeypatch.setattr(
+        groups_command,
+        "load_stale_group_reports_or_exit",
+        lambda **kwargs: [report],
+    )
+
+    result = RUNNER.invoke(
+        app,
+        ["groups", "stale", "Augsburg", "--ascii"],
+        color=False,
+    )
+
+    assert result.exit_code == 0
+    assert "Alter >= 60 T" in result.output
+    assert "inaktiv >= 60 T" in result.output
+    assert ">= 90 T" in result.output
+    assert "≥" not in result.output
+    assert "≤" not in result.output
+
+
 @pytest.mark.parametrize(
     "args",
     [

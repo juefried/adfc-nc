@@ -35,10 +35,17 @@ def search_groups(
         typer.Option("--type", help="Benutzer oder Ressourcenbenutzer."),
     ] = UserType.USER,
     json_output: Annotated[bool, typer.Option("--json", help="Ausgabe als JSON.")] = False,
+    ascii_output: Annotated[
+        bool,
+        typer.Option(
+            "--ascii",
+            help="ASCII-sichere Tabelle für Copy/Paste, z. B. für Outlook.",
+        ),
+    ] = False,
 ) -> None:
     """Sucht Gruppen und listet deren Mitglieder samt letzter Anmeldung."""
     reports = load_group_reports_or_exit(queries=queries, user_type=user_type)
-    output_group_reports(reports, as_json=json_output)
+    output_group_reports(reports, as_json=json_output, ascii_only=ascii_output)
 
 
 @groups_app.command("stale", cls=HelpOnMissingCommand)
@@ -73,6 +80,13 @@ def stale_groups(
         typer.Option("--type", help="Benutzer oder Ressourcenbenutzer."),
     ] = UserType.USER,
     json_output: Annotated[bool, typer.Option("--json", help="Ausgabe als JSON.")] = False,
+    ascii_output: Annotated[
+        bool,
+        typer.Option(
+            "--ascii",
+            help="ASCII-sichere Tabelle für Copy/Paste, z. B. für Outlook.",
+        ),
+    ] = False,
 ) -> None:
     """Listet Deaktivierungs-Kandidaten in den gefundenen Gruppen."""
     criteria = StaleCriteria(
@@ -86,4 +100,4 @@ def stale_groups(
         user_type=user_type,
         criteria=criteria,
     )
-    output_group_reports(reports, as_json=json_output)
+    output_group_reports(reports, as_json=json_output, ascii_only=ascii_output)
